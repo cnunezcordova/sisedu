@@ -1,0 +1,263 @@
+from django.db import models
+from alumnos.models import Personal, Alumno, Apoderado
+
+# ------------------------------------------------------------------ #
+#  1. Año Académico                                                   #
+# ------------------------------------------------------------------ #
+class AnioAcademico(models.Model):
+    anio = models.IntegerField(unique=True)
+    nombre = models.CharField(max_length=255, null=True, blank=True)
+    fecha_inicio = models.DateField(null=True, blank=True)
+    fecha_fin = models.DateField(null=True, blank=True)
+    estado = models.CharField(max_length=50, null=True, blank=True)
+
+    class Meta:
+        db_table = 'AnioAcademico'
+        verbose_name = 'Año Académico'
+        verbose_name_plural = 'Años Académicos'
+
+    def __str__(self):
+        return f"{self.anio} - {self.nombre or ''}".strip(' -')
+
+# ------------------------------------------------------------------ #
+#  6. NivelGrado (grado + sección + año académico + tutor)             #
+# ------------------------------------------------------------------ #
+class NivelGrado(models.Model):
+    nivel = models.CharField(max_length=50)
+    grado = models.IntegerField()
+    tutor_personal = models.ForeignKey(
+        Personal, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='tutor_personal_id',
+        related_name='nivel_grados_tutorados',
+    )
+    anioacademico = models.ForeignKey(
+        AnioAcademico, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='anioacademico_id',
+        related_name='nivel_grados',
+    )
+
+    class Meta:
+        db_table = 'NivelGrado'
+        verbose_name = 'Nivel / Grado'
+        verbose_name_plural = 'Niveles / Grados'
+
+    def __str__(self):
+        return f"{self.nivel} - {self.grado} ({self.anioacademico})"
+
+
+# ------------------------------------------------------------------ #
+#  7. Matrícula                                                       #
+# ------------------------------------------------------------------ #
+# NOTE: The original DDL contained a circular FK:
+#       FOREIGN KEY ("id") REFERENCES "Matricula"("nivelgrado_id") on NivelGrado.
+#       This means "every NivelGrado must be referenced by at least one
+#       Matricula".  This is an existence constraint, not a column FK, and
+#       cannot be expressed as a Django field.  Django already exposes the
+#       reverse relation via `nivelgrado.matriculas` (see related_name below).
+#       Application-level validation should enforce the existence rule if
+#       it really is required.
+# ------------------------------------------------------------------ #
+class Matricula(models.Model):
+    alumno = models.ForeignKey(
+        Alumno, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='alumno_id',
+        related_name='matriculas',
+    )
+    estado = models.CharField(max_length=50, null=True, blank=True)
+    responsable_apoderado = models.ForeignKey(
+        Apoderado, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='responsable_apoderado_id',
+        related_name='matriculas_responsable',
+    )
+    nivelgrado = models.ForeignKey(
+        NivelGrado, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='nivelgrado_id',
+        related_name='matriculas',
+    )
+    fecha_matricula = models.DateField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'Matricula'
+        verbose_name = 'Matrícula'
+        verbose_name_plural = 'Matrículas'
+
+    def __str__(self):
+        return f"Matrícula #{self.pk} - {self.alumno}"
+
+
+# ------------------------------------------------------------------ #
+#  8. Currícula: Curso                                                #
+# ------------------------------------------------------------------ #
+class CurriculaCurso(models.Model):
+    nombre = models.CharField(max_length=255, null=True, blank=True)
+    nivel = models.CharField(max_length=50, null=True, blank=True)
+
+    class Meta:
+        db_table = 'CurriculaCurso'
+        verbose_name = 'Curso (currícula)'
+        verbose_name_plural = 'Cursos (currícula)'
+
+    def __str__(self):
+        return f"{self.nombre or ''} ({self.nivel or ''})"
+
+
+# ------------------------------------------------------------------ #
+#  9. Currícula: Competencia                                          #
+# ------------------------------------------------------------------ #
+class CurriculaCompetencia(models.Model):
+    curriculacurso = models.ForeignKey(
+        CurriculaCurso, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='curriculacurso_id',
+        related_name='competencias',
+    )
+    numero = models.IntegerField(null=True, blank=True)
+    nombre_corto = models.CharField(max_length=255, null=True, blank=True)
+    descripcion_larga = models.TextField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'CurriculaCompetencia'
+        verbose_name = 'Competencia (currícula)'
+        verbose_name_plural = 'Competencias (currícula)'
+
+    def __str__(self):
+        return f"{self.numero}. {self.nombre_corto or ''}"
+
+
+# ------------------------------------------------------------------ #
+# 10. Curso (dictado en un nivel/grado por un profesor)               #
+# ------------------------------------------------------------------ #
+class Curso(models.Model):
+    nombre = models.CharField(max_length=255, null=True, blank=True)
+    profesor_personal = models.ForeignKey(
+        Personal, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='profesor_personal_id',
+        related_name='cursos_dictados',
+    )
+    seccion_nivelgrado = models.ForeignKey(
+        NivelGrado, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='seccion_nivelgrado_id',
+        related_name='cursos',
+    )
+    curriculacurso = models.ForeignKey(
+        CurriculaCurso, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='curriculacurso_id',
+        related_name='cursos',
+    )
+
+    class Meta:
+        db_table = 'Curso'
+        verbose_name = 'Curso'
+        verbose_name_plural = 'Cursos'
+
+    def __str__(self):
+        return f"{self.nombre or ''} - {self.seccion_nivelgrado}"
+
+
+# ------------------------------------------------------------------ #
+# 11. Calificación por competencia                                    #
+# ------------------------------------------------------------------ #
+class CalificacionCompetencia(models.Model):
+    alumno_matricula = models.ForeignKey(
+        Matricula, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='alumno_matricula_id',
+        related_name='calificaciones_competencia',
+    )
+    curso = models.ForeignKey(
+        Curso, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='curso_id',
+        related_name='calificaciones_competencia',
+    )
+    periodo = models.CharField(max_length=50, null=True, blank=True)
+    promedio_numerico = models.FloatField(null=True, blank=True)
+    calificacion_literal = models.CharField(max_length=50, null=True, blank=True)
+    conclusion_descriptiva = models.TextField(null=True, blank=True)
+    es_manual = models.BooleanField(null=True, blank=True)
+    curriculacompetencia = models.ForeignKey(
+        CurriculaCompetencia, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='curriculacompetencia_id',
+        related_name='calificaciones',
+    )
+
+    class Meta:
+        db_table = 'CalificacionCompetencia'
+        verbose_name = 'Calificación por competencia'
+        verbose_name_plural = 'Calificaciones por competencia'
+
+    def __str__(self):
+        return f"{self.curso} / {self.curriculacompetencia} - {self.periodo}"
+
+
+# ------------------------------------------------------------------ #
+# 12. Criterio de evaluación                                          #
+# ------------------------------------------------------------------ #
+class CriterioEvaluacion(models.Model):
+    curso = models.ForeignKey(
+        Curso, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='curso_id',
+        related_name='criterios_evaluacion',
+    )
+    periodo = models.CharField(max_length=50, null=True, blank=True)
+    nombre = models.CharField(max_length=255, null=True, blank=True)
+
+    class Meta:
+        db_table = 'CriterioEvaluacion'
+        verbose_name = 'Criterio de evaluación'
+        verbose_name_plural = 'Criterios de evaluación'
+
+    def __str__(self):
+        return f"{self.nombre or ''} - {self.periodo or ''}"
+
+
+# ------------------------------------------------------------------ #
+# 13. Vínculo Criterio <-> Competencia (con peso)                     #
+# ------------------------------------------------------------------ #
+class CriterioCompetencia(models.Model):
+    criterioevaluacion = models.ForeignKey(
+        CriterioEvaluacion, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='criterioevaluacion_id',
+        related_name='criterios_competencia',
+    )
+    curriculacompetencia = models.ForeignKey(
+        CurriculaCompetencia, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='curriculacompetencia_id',
+        related_name='criterios_competencia',
+    )
+    peso = models.FloatField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'CriterioCompetencia'
+        verbose_name = 'Criterio × Competencia'
+        verbose_name_plural = 'Criterios × Competencia'
+
+    def __str__(self):
+        return f"{self.criterioevaluacion} × {self.curriculacompetencia} (peso {self.peso})"
+
+
+# ------------------------------------------------------------------ #
+# 14. Nota detalle                                                    #
+# ------------------------------------------------------------------ #
+class NotaDetalle(models.Model):
+    criteriocompetencia = models.ForeignKey(
+        CriterioCompetencia, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='criteriocompetencia_id',
+        related_name='notas',
+    )
+    alumno_matricula = models.ForeignKey(
+        Matricula, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='alumno_matricula_id',
+        related_name='notas_detalle',
+    )
+    nota_decimal = models.FloatField(null=True, blank=True)
+    nota_literal = models.CharField(max_length=50, null=True, blank=True)
+
+    class Meta:
+        db_table = 'NotaDetalle'
+        verbose_name = 'Nota de detalle'
+        verbose_name_plural = 'Notas de detalle'
+
+    def __str__(self):
+        return f"{self.alumno_matricula} - {self.nota_decimal}"
+
+
+
+# Create your models here.
