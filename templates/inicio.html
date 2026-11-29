@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio - SisEdu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Panel Principal</h2>
+    <p class="text-muted mb-0">Bienvenido al Sistema de Gestión Escolar</p>
+  </div>
+  {% if anio_actual %}
+    <span class="badge bg-success fs-6 px-3 py-2">
+      <i class="bi bi-calendar-check me-1"></i>{{ anio_actual.nombre }}
+    </span>
+  {% else %}
+    <span class="badge bg-warning text-dark fs-6 px-3 py-2">
+      <i class="bi bi-exclamation-triangle me-1"></i>Sin año lectivo activo
+    </span>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-body">
+        <h5 class="card-title text-primary"><i class="bi bi-people-fill me-2"></i>Alumnos y Matrículas</h5>
+        <p class="card-text text-muted small">Registro de estudiantes, apoderados y matrículas por sección.</p>
+        <a href="#" class="btn btn-outline-primary btn-sm">Ir al módulo</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-body">
+        <h5 class="card-title text-success"><i class="bi bi-journal-check me-2"></i>Académico y Notas</h5>
+        <p class="card-text text-muted small">Gestión de cursos, competencias, criterios y registro de calificaciones.</p>
+        <a href="#" class="btn btn-outline-success btn-sm">Ir al módulo</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-body">
+        <h5 class="card-title text-warning"><i class="bi bi-cash-coin me-2"></i>Tesorería y Pagos</h5>
+        <p class="card-text text-muted small">Control de pensiones, cuentas por cobrar y emisión de comprobantes.</p>
+        <a href="#" class="btn btn-outline-warning text-dark btn-sm">Ir al módulo</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

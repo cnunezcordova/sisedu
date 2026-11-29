@@ -17,6 +17,16 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from django.contrib.auth import views as auth_views
+from academico.views import inicio
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+
+    # Autenticación nativa de Django
+    path('login/', auth_views.LoginView.as_view(), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    
+    # Pantalla principal protegida
+    path('', inicio, name='inicio'),
 ]
