@@ -4,7 +4,7 @@ from .models import AnioAcademico
 
 @login_required
 def inicio(request):
-    anio_actual = AnioAcademico.objects.filter(anio=2026).first()
+    anio_actual = AnioAcademico.objects.filter(estado="ACTIVO").first()
     return render(request, 'inicio.html', {
         'anio_actual': anio_actual
     })

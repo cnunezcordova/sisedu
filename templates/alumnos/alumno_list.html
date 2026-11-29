@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Estudiantes - SisEdu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0"><i class="bi bi-people-fill text-primary me-2"></i>Estudiantes</h3>
+  <div>
+    <a href="{% url 'alumnos:lista_matriculas' %}" class="btn btn-outline-secondary btn-sm me-2">
+      <i class="bi bi-card-checklist me-1"></i>Ver Matrículas
+    </a>
+    <a href="{% url 'alumnos:crear_alumno' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>Nuevo Estudiante
+    </a>
+  </div>
+</div>
+
+<!-- Buscador rápido -->
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-5">
+    <input type="text" name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Buscar por apellido, DNI o código...">
+  </div>
+  <div class="col-auto">
+    <button type="submit" class="btn btn-secondary btn-sm"><i class="bi bi-search"></i> Buscar</button>
+    {% if request.GET.q %}
+      <a href="{% url 'alumnos:lista_alumnos' %}" class="btn btn-link btn-sm">Limpiar</a>
+    {% endif %}
+  </div>
+</form>
+
+<div class="card shadow-sm border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Código</th>
+          <th>Documento</th>
+          <th>Apellidos y Nombres</th>
+          <th>Sexo</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for alumno in alumnos %}
+        <tr>
+          <td><span class="badge bg-light text-dark border">{{ alumno.codigo_estudiante|default:"-" }}</span></td>
+          <td>{{ alumno.dni }}</td>
+          <td class="fw-semibold">{{ alumno.apellidop }} {{ alumno.apellidom }}, {{ alumno.nombres }}</td>
+          <td>{{ alumno.sexo }}</td>
+          <td class="text-end">
+            <a href="{% url 'alumnos:editar_alumno' alumno.id %}" class="btn btn-outline-primary btn-sm" title="Editar">
+              <i class="bi bi-pencil"></i>
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="text-center text-muted py-4">No hay estudiantes registrados.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

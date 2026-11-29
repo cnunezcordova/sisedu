@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Matrículas - SisEdu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="fw-bold mb-0">Matrículas {{ anio_actual.nombre|default:"" }}</h3>
+    <p class="text-muted small mb-0">Alumnos inscritos en el periodo lectivo actual</p>
+  </div>
+  <a href="{% url 'alumnos:registrar_matricula' %}" class="btn btn-success btn-sm">
+    <i class="bi bi-journal-plus me-1"></i>Nueva Matrícula
+  </a>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Estudiante</th>
+          <th>Sección</th>
+          <th>Apoderado Responsable</th>
+          <th>Fecha Matrícula</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in matriculas %}
+        <tr>
+          <td class="fw-semibold">{{ m.alumno }}</td>
+          <td><span class="badge bg-primary">{{ m.nivelgrado }}</span></td>
+          <td>{{ m.responsable_apoderado }}</td>
+          <td>{{ m.fecha_matricula|date:"d/m/Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4" class="text-center text-muted py-4">Aún no hay matrículas registradas en este periodo.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

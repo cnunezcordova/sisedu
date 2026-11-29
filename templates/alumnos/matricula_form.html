@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Registrar Matrícula - SisEdu{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">Nueva Matrícula ({{ anio_actual.nombre }})</h5>
+        <a href="{% url 'alumnos:crear_apoderado' %}" class="btn btn-outline-primary btn-sm">
+          + Nuevo Apoderado
+        </a>
+      </div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          {{ form|crispy }}
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <a href="{% url 'alumnos:lista_matriculas' %}" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-success">Confirmar Matrícula</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

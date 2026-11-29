@@ -26,6 +26,13 @@
             <a class="nav-link" href="{% url 'inicio' %}">Inicio</a>
           </li>
           <!-- Aquí irás agregando tus enlaces a Alumnos, Académico y Finanzas -->
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'alumnos:lista_alumnos' %}">Estudiantes</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'alumnos:lista_matriculas' %}">Matrículas</a>
+          </li>
+          <!-- Fin de enlaces -->
         </ul>
         <div class="d-flex align-items-center text-white">
           <span class="me-3 small">
