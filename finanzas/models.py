@@ -47,10 +47,6 @@ class TarifaAnual(models.Model):
 # ------------------------------------------------------------------ #
 # 17. Obligación de pago                                              #
 # ------------------------------------------------------------------ #
-# NOTE: the original table name contains a typo ("ObligagionPago").
-#       We keep it in db_table to remain compatible with the existing DB,
-#       while using a clean class name.
-# ------------------------------------------------------------------ #
 class ObligacionPago(models.Model):
     matricula = models.ForeignKey(
         Matricula, on_delete=models.PROTECT,
@@ -68,7 +64,7 @@ class ObligacionPago(models.Model):
     fecha_vencimiento = models.DateField(null=True, blank=True)
 
     class Meta:
-        db_table = 'ObligagionPago'
+        db_table = 'ObligacionPago'
         verbose_name = 'Obligación de pago'
         verbose_name_plural = 'Obligaciones de pago'
 

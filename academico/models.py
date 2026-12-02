@@ -1,15 +1,26 @@
 from django.db import models
 from alumnos.models import Personal, Alumno, Apoderado
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 # ------------------------------------------------------------------ #
 #  1. Año Académico                                                   #
 # ------------------------------------------------------------------ #
 class AnioAcademico(models.Model):
+    class Estado(models.TextChoices):
+        REGISTRADO = 'REGISTRADO'
+        ACTIVO = 'ACTIVO'
+        CERRADO = 'CERRADO'
     anio = models.IntegerField(unique=True)
     nombre = models.CharField(max_length=255, null=True, blank=True)
     fecha_inicio = models.DateField(null=True, blank=True)
     fecha_fin = models.DateField(null=True, blank=True)
-    estado = models.CharField(max_length=50, null=True, blank=True)
+    estado = models.CharField(
+        max_length=50, 
+        null=True, 
+        blank=True,
+        choices=Estado.choices,
+        default=Estado.REGISTRADO
+    )
 
     class Meta:
         db_table = 'AnioAcademico'
@@ -23,8 +34,16 @@ class AnioAcademico(models.Model):
 #  6. NivelGrado (grado + sección + año académico + tutor)             #
 # ------------------------------------------------------------------ #
 class NivelGrado(models.Model):
-    nivel = models.CharField(max_length=50)
-    grado = models.IntegerField()
+    class Nivel(models.TextChoices):
+        INICIAL = 'I', 'Inicial'
+        PRIMARIA = 'P', 'Primaria'
+        SECUNDARIA = 'S', 'Secundaria'
+    nivel = models.CharField(
+        max_length=1,
+        choices=Nivel.choices,
+    )
+    grado = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(6)])
+    
     tutor_personal = models.ForeignKey(
         Personal, on_delete=models.PROTECT,
         null=True, blank=True, db_column='tutor_personal_id',
@@ -42,7 +61,7 @@ class NivelGrado(models.Model):
         verbose_name_plural = 'Niveles / Grados'
 
     def __str__(self):
-        return f"{self.nivel} - {self.grado} ({self.anioacademico})"
+        return f"{self.nivel}{self.grado} ({self.anioacademico})"
 
 
 # ------------------------------------------------------------------ #

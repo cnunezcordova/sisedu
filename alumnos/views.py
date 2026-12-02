@@ -11,6 +11,7 @@ from .models import Alumno, Apoderado
 from .forms import AlumnoForm, ApoderadoForm, MatriculaForm
 from academico.models import AnioAcademico, Matricula
 
+from finanzas.services import generar_cronograma_pagos
 
 # --- GESTIÓN DE ALUMNOS (CBV) ---
 
@@ -100,7 +101,18 @@ def registrar_matricula(request):
             matricula = form.save()
             # NOTA: Aquí mismo, en el siguiente paso, conectaremos la generación
             # automática de las cuotas de pensión en finanzas.CuentaPorCobrar
-            messages.success(request, f"Matrícula registrada exitosamente para {matricula.alumno}.")
+            cuotas_creadas = generar_cronograma_pagos(matricula)
+
+            if cuotas_creadas > 0:
+                messages.success(
+                    request, 
+                    f"Matrícula registrada para {matricula.alumno}. Se generaron {cuotas_creadas} obligaciones de pago."
+                )
+            else:
+                messages.warning(
+                    request, 
+                    f"Matrícula registrada para {matricula.alumno}, pero no se encontraron tarifas configuradas para este nivel."
+                )
             return redirect('alumnos:lista_matriculas')
     else:
         form = MatriculaForm(initial={'fecha_matricula': timezone.now().date()})

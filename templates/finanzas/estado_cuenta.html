@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Estado de Cuenta - SisEdu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="fw-bold mb-0">Estado de Cuenta</h3>
+    <p class="text-muted mb-0">
+      <strong>Estudiante:</strong> {{ matricula.alumno }} | <strong>Sección:</strong> {{ matricula.seccion }}
+    </p>
+  </div>
+  <a href="{% url 'alumnos:lista_matriculas' %}" class="btn btn-outline-secondary btn-sm">Volver a Matrículas</a>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Concepto / Descripción</th>
+          <th>Vencimiento</th>
+          <th>Monto</th>
+          <th>Estado</th>
+          <th class="text-end">Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cuentas %}
+        <tr>
+          <td class="fw-semibold">{{ c.descripcion }}</td>
+          <td>{{ c.fecha_vencimiento|date:"d/m/Y" }}</td>
+          <td>S/ {{ c.monto_pactado }}</td>
+          <td>
+            {% if c.estado == 'PAGADO' %}
+              <span class="badge bg-success">Pagado</span>
+            {% elif c.estado == 'PARCIAL' %}
+              <span class="badge bg-info text-dark">Parcial</span>
+            {% elif c.fecha_vencimiento < hoy %}
+              <span class="badge bg-danger">Vencido</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">Pendiente</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            {% if c.estado != 'PAGADO' %}
+              <a href="{% url 'finanzas:registrar_pago' c.id %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-cash me-1"></i>Cobrar
+              </a>
+            {% else %}
+              <span class="text-muted small"><i class="bi bi-check-circle-fill text-success"></i> Cancelado</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="text-center text-muted py-4">No hay cuotas generadas para esta matrícula.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
