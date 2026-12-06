@@ -3,7 +3,7 @@ from alumnos.models import Alumno, Apoderado
 from academico.models import AnioAcademico, Matricula
 
 # ------------------------------------------------------------------ #
-# 15. Concepto de pago                                                #
+# 15. Concepto de pago                                               #
 # ------------------------------------------------------------------ #
 class ConceptoPago(models.Model):
     nombre = models.CharField(max_length=255, null=True, blank=True)
@@ -19,21 +19,19 @@ class ConceptoPago(models.Model):
 
 
 # ------------------------------------------------------------------ #
-# 16. Tarifa anual                                                    #
+# 16. Tarifa anual                                                   #
 # ------------------------------------------------------------------ #
 class TarifaAnual(models.Model):
     anioacademico = models.ForeignKey(
         AnioAcademico, on_delete=models.PROTECT,
-        null=True, blank=True, db_column='anioacademico_id',
-        related_name='tarifas',
+        null=True, blank=True, db_column='anioacademico_id'
     )
     conceptopago = models.ForeignKey(
         ConceptoPago, on_delete=models.PROTECT,
-        null=True, blank=True, db_column='conceptopago_id',
-        related_name='tarifas',
+        null=True, blank=True, db_column='conceptopago_id'
     )
     nivel = models.CharField(max_length=50, null=True, blank=True)
-    monto = models.FloatField(null=True, blank=True)
+    monto = models.DecimalField(null=True, blank=True, max_digits=10, decimal_places=2)
 
     class Meta:
         db_table = 'TarifaAnual'
@@ -45,23 +43,21 @@ class TarifaAnual(models.Model):
 
 
 # ------------------------------------------------------------------ #
-# 17. Obligación de pago                                              #
+# 17. Obligación de pago                                             #
 # ------------------------------------------------------------------ #
 class ObligacionPago(models.Model):
     matricula = models.ForeignKey(
         Matricula, on_delete=models.PROTECT,
         null=True, blank=True, db_column='matricula_id',
-        related_name='obligaciones_pago',
     )
     tarifaanual = models.ForeignKey(
         TarifaAnual, on_delete=models.PROTECT,
-        null=True, blank=True, db_column='tarifaanual_id',
-        related_name='obligaciones',
+        null=True, blank=True, db_column='tarifaanual_id'
     )
     descripcion = models.CharField(max_length=255, null=True, blank=True)
-    monto_pactado = models.FloatField(null=True, blank=True)
+    monto_pactado = models.DecimalField(null=True, blank=True, max_digits=10, decimal_places=2, verbose_name='monto pactado')
     estado = models.CharField(max_length=50, null=True, blank=True)
-    fecha_vencimiento = models.DateField(null=True, blank=True)
+    fecha_vencimiento = models.DateField(null=True, blank=True, verbose_name='fecha de vencimiento')
 
     class Meta:
         db_table = 'ObligacionPago'
@@ -73,24 +69,23 @@ class ObligacionPago(models.Model):
 
 
 # ------------------------------------------------------------------ #
-# 18. Comprobante de pago                                             #
+# 18. Comprobante de pago                                            #
 # ------------------------------------------------------------------ #
 class ComprobantePago(models.Model):
-    obligacionpago = models.ForeignKey(
-        ObligacionPago, on_delete=models.PROTECT,
-        null=True, blank=True, db_column='obligacionpago_id',
-        related_name='comprobantes',
-    )
+    class MetodoPago(models.TextChoices):
+        EFECTIVO = 'EFECTIVO', 'Efectivo'
+        YAPE_PLIN = 'YAPE_PLIN', 'Yape / Plin'
+        TRANSFERENCIA = 'TRANSFERENCIA', 'Transferencia Bancaria'
+        TARJETA = 'TARJETA', 'Tarjeta de Débito / Crédito'
     apoderado = models.ForeignKey(
         Apoderado, on_delete=models.PROTECT,
         null=True, blank=True, db_column='apoderado_id',
-        related_name='comprobantes_pago',
     )
-    monto_pagado = models.FloatField(null=True, blank=True)
-    fecha_pago = models.DateField(null=True, blank=True)
-    metodo_pago = models.CharField(max_length=50, null=True, blank=True)
-    numero_operacion = models.CharField(max_length=100, null=True, blank=True)
-    numero_comprobante = models.CharField(max_length=100, null=True, blank=True)
+    monto_total = models.DecimalField(null=True, blank=True, max_digits=10, decimal_places=2, verbose_name='monto total')
+    fecha_pago = models.DateField(null=True, blank=True, verbose_name='fecha de pago')
+    metodo_pago = models.CharField(max_length=50, null=True, blank=True, choices=MetodoPago.choices, verbose_name='método de pago')
+    numero_operacion = models.CharField(max_length=50, null=True, blank=True, verbose_name='número de operación (YAPE, PLIN, TRANSFERENCIA)')
+    numero_comprobante = models.CharField(max_length=50, null=True, blank=True, unique=True, verbose_name='número de comprobante (UCV)')
 
     class Meta:
         db_table = 'ComprobantePago'
@@ -100,5 +95,26 @@ class ComprobantePago(models.Model):
     def __str__(self):
         return f"Comprobante {self.numero_comprobante or self.pk}"
 
+# ------------------------------------------------------------------ #
+# 19. Detalle de pago (Reparto del comprobante entre cuotas)         #
+# ------------------------------------------------------------------ #
+class DetallePago(models.Model):
+    comprobantepago = models.ForeignKey(
+        ComprobantePago, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='comprobantepago_id',
+    )
+    obligacionpago = models.ForeignKey(
+        ObligacionPago, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='obligacionpago_id',
+    )
+    monto_aplicado = models.DecimalField(null=True, blank=True, max_digits=10, decimal_places=2, verbose_name='monto aplicado')
+
+    class Meta:
+        db_table = 'DetallePago'
+        verbose_name = 'Detalle de pago'
+        verbose_name_plural = 'Detalles de pago'
+
+    def __str__(self):
+        return f"{self.comprobantepago} -> {self.obligacionpago} (S/ {self.monto_aplicado})"
 
 # Create your models here.

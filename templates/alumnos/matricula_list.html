@@ -22,6 +22,7 @@
           <th>Sección</th>
           <th>Apoderado Responsable</th>
           <th>Fecha Matrícula</th>
+          <th>Pensiones</th>
         </tr>
       </thead>
       <tbody>
@@ -31,6 +32,11 @@
           <td><span class="badge bg-primary">{{ m.nivelgrado }}</span></td>
           <td>{{ m.responsable_apoderado }}</td>
           <td>{{ m.fecha_matricula|date:"d/m/Y" }}</td>
+          <td>
+            <a href="{% url 'finanzas:estado_cuenta' m.id %}" class="btn btn-outline-warning text-dark btn-sm">
+              <i class="bi bi-cash-coin me-1"></i>Pensiones
+            </a>
+          </td>
         </tr>
         {% empty %}
         <tr>

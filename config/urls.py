@@ -31,4 +31,5 @@ urlpatterns = [
 
     # Módulo de Alumnos y Matrículas
     path('alumnos/', include('alumnos.urls')),
+    path('finanzas/', include('finanzas.urls')),
 ]

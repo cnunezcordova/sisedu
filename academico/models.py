@@ -10,10 +10,10 @@ class AnioAcademico(models.Model):
         REGISTRADO = 'REGISTRADO'
         ACTIVO = 'ACTIVO'
         CERRADO = 'CERRADO'
-    anio = models.IntegerField(unique=True)
+    anio = models.IntegerField(unique=True, verbose_name='año')
     nombre = models.CharField(max_length=255, null=True, blank=True)
-    fecha_inicio = models.DateField(null=True, blank=True)
-    fecha_fin = models.DateField(null=True, blank=True)
+    fecha_inicio = models.DateField(null=True, blank=True, verbose_name='fecha de inicio')
+    fecha_fin = models.DateField(null=True, blank=True, verbose_name='fecha final')
     estado = models.CharField(
         max_length=50, 
         null=True, 
@@ -47,18 +47,16 @@ class NivelGrado(models.Model):
     tutor_personal = models.ForeignKey(
         Personal, on_delete=models.PROTECT,
         null=True, blank=True, db_column='tutor_personal_id',
-        related_name='nivel_grados_tutorados',
     )
     anioacademico = models.ForeignKey(
         AnioAcademico, on_delete=models.PROTECT,
         null=True, blank=True, db_column='anioacademico_id',
-        related_name='nivel_grados',
     )
 
     class Meta:
         db_table = 'NivelGrado'
-        verbose_name = 'Nivel / Grado'
-        verbose_name_plural = 'Niveles / Grados'
+        verbose_name = 'Nivel - Grado'
+        verbose_name_plural = 'Niveles - Grados'
 
     def __str__(self):
         return f"{self.nivel}{self.grado} ({self.anioacademico})"
@@ -77,21 +75,23 @@ class NivelGrado(models.Model):
 #       it really is required.
 # ------------------------------------------------------------------ #
 class Matricula(models.Model):
+    class Estado(models.TextChoices):
+        EN_PROCESO = 'EN PROCESO'
+        DEFINITIVA = 'DEFINITIVA'
+        TRASLADADO = 'TRASLADADO'
+        RETIRADO = 'RETIRADO'
     alumno = models.ForeignKey(
         Alumno, on_delete=models.PROTECT,
         null=True, blank=True, db_column='alumno_id',
-        related_name='matriculas',
     )
-    estado = models.CharField(max_length=50, null=True, blank=True)
+    estado = models.CharField(max_length=50, null=True, blank=True, choices=Estado.choices)
     responsable_apoderado = models.ForeignKey(
         Apoderado, on_delete=models.PROTECT,
         null=True, blank=True, db_column='responsable_apoderado_id',
-        related_name='matriculas_responsable',
     )
     nivelgrado = models.ForeignKey(
         NivelGrado, on_delete=models.PROTECT,
         null=True, blank=True, db_column='nivelgrado_id',
-        related_name='matriculas',
     )
     fecha_matricula = models.DateField(null=True, blank=True)
 
@@ -108,8 +108,12 @@ class Matricula(models.Model):
 #  8. Currícula: Curso                                                #
 # ------------------------------------------------------------------ #
 class CurriculaCurso(models.Model):
+    class Nivel(models.TextChoices):
+        INICIAL = 'I', 'Inicial'
+        PRIMARIA = 'P', 'Primaria'
+        SECUNDARIA = 'S', 'Secundaria'
     nombre = models.CharField(max_length=255, null=True, blank=True)
-    nivel = models.CharField(max_length=50, null=True, blank=True)
+    nivel = models.CharField(max_length=1, null=True, blank=True, choices=Nivel.choices)
 
     class Meta:
         db_table = 'CurriculaCurso'
@@ -127,7 +131,6 @@ class CurriculaCompetencia(models.Model):
     curriculacurso = models.ForeignKey(
         CurriculaCurso, on_delete=models.PROTECT,
         null=True, blank=True, db_column='curriculacurso_id',
-        related_name='competencias',
     )
     numero = models.IntegerField(null=True, blank=True)
     nombre_corto = models.CharField(max_length=255, null=True, blank=True)
@@ -150,17 +153,14 @@ class Curso(models.Model):
     profesor_personal = models.ForeignKey(
         Personal, on_delete=models.PROTECT,
         null=True, blank=True, db_column='profesor_personal_id',
-        related_name='cursos_dictados',
     )
-    seccion_nivelgrado = models.ForeignKey(
+    nivelgrado = models.ForeignKey(
         NivelGrado, on_delete=models.PROTECT,
-        null=True, blank=True, db_column='seccion_nivelgrado_id',
-        related_name='cursos',
+        null=True, blank=True, db_column='nivelgrado_id',
     )
     curriculacurso = models.ForeignKey(
         CurriculaCurso, on_delete=models.PROTECT,
         null=True, blank=True, db_column='curriculacurso_id',
-        related_name='cursos',
     )
 
     class Meta:
@@ -179,12 +179,10 @@ class CalificacionCompetencia(models.Model):
     alumno_matricula = models.ForeignKey(
         Matricula, on_delete=models.PROTECT,
         null=True, blank=True, db_column='alumno_matricula_id',
-        related_name='calificaciones_competencia',
     )
     curso = models.ForeignKey(
         Curso, on_delete=models.PROTECT,
         null=True, blank=True, db_column='curso_id',
-        related_name='calificaciones_competencia',
     )
     periodo = models.CharField(max_length=50, null=True, blank=True)
     promedio_numerico = models.FloatField(null=True, blank=True)
@@ -194,7 +192,6 @@ class CalificacionCompetencia(models.Model):
     curriculacompetencia = models.ForeignKey(
         CurriculaCompetencia, on_delete=models.PROTECT,
         null=True, blank=True, db_column='curriculacompetencia_id',
-        related_name='calificaciones',
     )
 
     class Meta:
@@ -213,7 +210,6 @@ class CriterioEvaluacion(models.Model):
     curso = models.ForeignKey(
         Curso, on_delete=models.PROTECT,
         null=True, blank=True, db_column='curso_id',
-        related_name='criterios_evaluacion',
     )
     periodo = models.CharField(max_length=50, null=True, blank=True)
     nombre = models.CharField(max_length=255, null=True, blank=True)
@@ -234,12 +230,10 @@ class CriterioCompetencia(models.Model):
     criterioevaluacion = models.ForeignKey(
         CriterioEvaluacion, on_delete=models.PROTECT,
         null=True, blank=True, db_column='criterioevaluacion_id',
-        related_name='criterios_competencia',
     )
     curriculacompetencia = models.ForeignKey(
         CurriculaCompetencia, on_delete=models.PROTECT,
         null=True, blank=True, db_column='curriculacompetencia_id',
-        related_name='criterios_competencia',
     )
     peso = models.FloatField(null=True, blank=True)
 
@@ -259,12 +253,10 @@ class NotaDetalle(models.Model):
     criteriocompetencia = models.ForeignKey(
         CriterioCompetencia, on_delete=models.PROTECT,
         null=True, blank=True, db_column='criteriocompetencia_id',
-        related_name='notas',
     )
     alumno_matricula = models.ForeignKey(
         Matricula, on_delete=models.PROTECT,
         null=True, blank=True, db_column='alumno_matricula_id',
-        related_name='notas_detalle',
     )
     nota_decimal = models.FloatField(null=True, blank=True)
     nota_literal = models.CharField(max_length=50, null=True, blank=True)

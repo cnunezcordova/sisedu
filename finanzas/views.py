@@ -5,18 +5,30 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
-from alumnos.models import Matricula
-from .models import CuentaPorCobrar, Pago
-from .forms import PagoForm
+from academico.models import Matricula
+from .models import ObligacionPago, DetallePago, ComprobantePago
+from .forms import ComprobantePagoForm
+from decimal import Decimal
+
+
+def _obtener_saldo_cuota(cuenta):
+    """Calcula el saldo pendiente de una ObligacionPago sumando sus DetallePago."""
+    pagado = cuenta.detallepago_set.aggregate(total=Sum('monto_aplicado'))['total'] or Decimal('0.00')
+    monto_pactado = Decimal(str(cuenta.monto_pactado or 0))
+    return monto_pactado - pagado
 
 
 @login_required
 def estado_cuenta_matricula(request, matricula_id):
     matricula = get_object_or_404(
-        Matricula.objects.select_related('alumno', 'seccion', 'responsable'),
+        Matricula.objects.select_related('alumno', 'nivelgrado', 'responsable_apoderado'),
         id=matricula_id
     )
-    cuentas = CuentaPorCobrar.objects.filter(matricula=matricula).order_by('fecha_vencimiento', 'id')
+    cuentas = ObligacionPago.objects.filter(matricula=matricula).order_by('fecha_vencimiento', 'id')
+
+    # Anexar el saldo pendiente actual a cada objeto para mostrarlo en la tabla
+    for c in cuentas:
+        c.saldo_actual = _obtener_saldo_cuota(c)
     
     return render(request, 'finanzas/estado_cuenta.html', {
         'matricula': matricula,
@@ -27,46 +39,93 @@ def estado_cuenta_matricula(request, matricula_id):
 
 @login_required
 @transaction.atomic
-def registrar_pago(request, cuenta_id):
-    cuenta = get_object_or_404(
-        CuentaPorCobrar.objects.select_related('matricula__alumno', 'matricula__responsable'),
-        id=cuenta_id
+def registrar_pago(request, matricula_id):
+    matricula = get_object_or_404(
+        Matricula.objects.select_related('alumno', 'responsable_apoderado'),
+        id=matricula_id
     )
-    
-    # Calcular cuánto ya se ha abonado a esta cuota (por si hubo pagos parciales)
-    total_pagado_previo = cuenta.pago_set.aggregate(total=Sum('monto_pagado'))['total'] or 0
-    saldo_pendiente = cuenta.monto_pactado - total_pagado_previo
+
+    # Obtener los IDs de las cuotas seleccionadas (vienen por GET desde los checkboxes o por POST)
+    cuentas_ids = request.POST.getlist('cuentas_ids') or request.GET.getlist('cuentas_ids')
+    if not cuentas_ids:
+        messages.warning(request, "Selecciona al menos una cuota pendiente para cobrar.")
+        return redirect('finanzas:estado_cuenta', matricula_id=matricula.id)
+
+    cuentas = list(
+        ObligacionPago.objects.filter(
+            id__in=cuentas_ids,
+            matricula=matricula
+        ).exclude(estado='PAGADO').order_by('fecha_vencimiento', 'id')
+    )
+
+    if not cuentas:
+        messages.warning(request, "Las cuotas seleccionadas ya se encuentran canceladas.")
+        return redirect('finanzas:estado_cuenta', matricula_id=matricula.id)
+
+    # Calcular saldos individuales y total a cobrar
+    saldo_total_seleccionado = Decimal('0.00')
+    for c in cuentas:
+        c.saldo_actual = _obtener_saldo_cuota(c)
+        saldo_total_seleccionado += c.saldo_actual
 
     if request.method == 'POST':
-        form = PagoForm(request.POST)
+        form = ComprobantePagoForm(request.POST)
         if form.is_valid():
-            pago = form.save(commit=False)
-            if pago.monto_pagado <= 0 or pago.monto_pagado > saldo_pendiente:
-                messages.error(request, f"El monto debe ser mayor a 0 y no exceder el saldo pendiente (S/ {saldo_pendiente}).")
+            comprobante = form.save(commit=False)
+            monto_recibido = comprobante.monto_total
+
+            if monto_recibido <= Decimal('0.00') or monto_recibido > saldo_total_seleccionado:
+                messages.error(
+                    request,
+                    f"El monto recibido debe ser mayor a S/ 0.00 y no superar el total seleccionado (S/ {saldo_total_seleccionado:.2f})."
+                )
             else:
-                pago.obligacion = cuenta
-                pago.fecha_pago = timezone.now()
-                pago.save()
+                comprobante.fecha_pago = timezone.now().date()
+                comprobante.save()
 
-                # Actualizar estado de la CuentaPorCobrar
-                nuevo_total = total_pagado_previo + pago.monto_pagado
-                if nuevo_total >= cuenta.monto_pactado:
-                    cuenta.estado = 'PAGADO'
-                else:
-                    cuenta.estado = 'PARCIAL'
-                cuenta.save(update_fields=['estado'])
+                # Repartir el monto_recibido entre las cuotas seleccionadas
+                dinero_disponible = monto_recibido
+                detalles_a_crear = []
 
-                messages.success(request, f"Pago de S/ {pago.monto_pagado} registrado correctamente.")
-                return redirect('finanzas:estado_cuenta', matricula_id=cuenta.matricula.id)
+                for c in cuentas:
+                    if dinero_disponible <= Decimal('0.00'):
+                        break
+
+                    monto_a_aplicar = min(dinero_disponible, c.saldo_actual)
+                    detalles_a_crear.append(
+                        DetallePago(
+                            comprobantepago=comprobante,
+                            obligacionpago=c,
+                            monto_aplicado=monto_a_aplicar,
+                        )
+                    )
+
+                    # Actualizar estado de la obligación
+                    if monto_a_aplicar >= c.saldo_actual:
+                        c.estado = 'PAGADO'
+                    else:
+                        c.estado = 'PARCIAL'
+                    c.save(update_fields=['estado'])
+
+                    dinero_disponible -= monto_a_aplicar
+
+                DetallePago.objects.bulk_create(detalles_a_crear)
+
+                messages.success(
+                    request,
+                    f"Comprobante registrado por S/ {monto_recibido:.2f} aplicado a {len(detalles_a_crear)} cuota(s)."
+                )
+                return redirect('finanzas:estado_cuenta', matricula_id=matricula.id)
     else:
-        form = PagoForm(initial={
-            'apoderado': cuenta.matricula.responsable,
-            'monto_pagado': saldo_pendiente,
+        form = ComprobantePagoForm(initial={
+            'apoderado': matricula.responsable_apoderado,
+            'monto_total': saldo_total_seleccionado,
         })
 
-    return render(request, 'finanzas/pago_form.html', {
+    return render(request, 'finanzas/comprobantepago_form.html', {
         'form': form,
-        'cuenta': cuenta,
-        'saldo_pendiente': saldo_pendiente,
+        'matricula': matricula,
+        'cuentas': cuentas,
+        'saldo_total': saldo_total_seleccionado,
     })
 # Create your views here.

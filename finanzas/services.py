@@ -1,7 +1,7 @@
 import calendar
 from datetime import date
 from django.db.models import Q
-from .models import TarifaAnual, CuentaPorCobrar
+from .models import TarifaAnual, ObligacionPago
 
 MESES_ESCOLARES = [
     (3, 'Marzo'),
@@ -22,28 +22,28 @@ def generar_cronograma_pagos(matricula):
     Genera automáticamente las cuentas por cobrar (Matrícula + 10 Pensiones)
     para una matrícula recién creada, según las tarifas vigentes del año y nivel.
     """
-    nivelgrado = matricula.seccion
-    anio_academico = nivelgrado.anio_academico
+    nivelgrado = matricula.nivelgrado
+    anio_academico = nivelgrado.anioacademico
     anio_numero = anio_academico.anio
     nivel_alumno = nivelgrado.nivel  # 'I', 'P' o 'S'
 
     # Buscar tarifas del año que apliquen al nivel del alumno o a todos (nivel=None / vacío)
     tarifas = TarifaAnual.objects.filter(
-        anio_academico=anio_academico
+        anioacademico=anio_academico
     ).filter(
         Q(nivel=nivel_alumno) | Q(nivel__isnull=True) | Q(nivel='')
-    ).select_related('concepto')
+    ).select_related('conceptopago')
 
     cuentas_a_crear = []
 
     for tarifa in tarifas:
-        if not tarifa.concepto.es_recurrente:
+        if not tarifa.conceptopago.es_recurrente:
             # Pago único (ej. Derecho de Matrícula, Agenda): vence el día de la matrícula
             cuentas_a_crear.append(
-                CuentaPorCobrar(
+                ObligacionPago(
                     matricula=matricula,
-                    tarifa=tarifa,
-                    descripcion=f"{tarifa.concepto.nombre} {anio_numero}",
+                    tarifaanual=tarifa,
+                    descripcion=f"{tarifa.conceptopago.nombre} {anio_numero}",
                     monto_pactado=tarifa.monto,
                     fecha_vencimiento=matricula.fecha_matricula,
                     estado='PENDIENTE',
@@ -57,10 +57,10 @@ def generar_cronograma_pagos(matricula):
                 fecha_venc = date(anio_numero, num_mes, ultimo_dia)
 
                 cuentas_a_crear.append(
-                    CuentaPorCobrar(
+                    ObligacionPago(
                         matricula=matricula,
-                        tarifa=tarifa,
-                        descripcion=f"{tarifa.concepto.nombre} - {nombre_mes} {anio_numero}",
+                        tarifaanual=tarifa,
+                        descripcion=f"{tarifa.conceptopago.nombre} - {nombre_mes} {anio_numero}",
                         monto_pactado=tarifa.monto,
                         fecha_vencimiento=fecha_venc,
                         estado='PENDIENTE',
@@ -69,6 +69,6 @@ def generar_cronograma_pagos(matricula):
 
     # Inserción masiva en una sola consulta SQL
     if cuentas_a_crear:
-        CuentaPorCobrar.objects.bulk_create(cuentas_a_crear)
+        ObligacionPago.objects.bulk_create(cuentas_a_crear)
 
     return len(cuentas_a_crear)

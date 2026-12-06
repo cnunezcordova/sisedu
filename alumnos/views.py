@@ -100,7 +100,7 @@ def registrar_matricula(request):
         if form.is_valid():
             matricula = form.save()
             # NOTA: Aquí mismo, en el siguiente paso, conectaremos la generación
-            # automática de las cuotas de pensión en finanzas.CuentaPorCobrar
+            # automática de las cuotas de pensión en finanzas.ObligacionPago
             cuotas_creadas = generar_cronograma_pagos(matricula)
 
             if cuotas_creadas > 0:

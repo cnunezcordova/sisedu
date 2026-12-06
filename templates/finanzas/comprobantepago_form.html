@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Registrar Pago - SisEdu{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold">
+          <i class="bi bi-cash-coin text-success me-2"></i>Registrar Comprobante de Pago
+        </h5>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-light border mb-4">
+          <div class="mb-2">
+            <span class="text-muted small">Estudiante:</span>
+            <strong class="ms-1">{{ matricula.alumno }}</strong>
+          </div>
+          <div class="small text-muted mb-1">Cuotas incluidas en esta operación:</div>
+          <ul class="list-group list-group-flush mb-2">
+            {% for c in cuentas %}
+              <li class="list-group-item bg-transparent d-flex justify-content-between px-0 py-1 small">
+                <span>{{ c.descripcion }}</span>
+                <span class="fw-semibold">S/ {{ c.saldo_actual|floatformat:2 }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+            <span class="fw-bold text-dark">Total Seleccionado:</span>
+            <span class="badge bg-warning text-dark fs-6">
+              S/ {{ saldo_total|floatformat:2 }}
+            </span>
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          <!-- Mantener los IDs de las cuotas seleccionadas al enviar el POST -->
+          {% for c in cuentas %}
+            <input type="hidden" name="cuentas_ids" value="{{ c.id }}">
+          {% endfor %}
+
+          {{ form|crispy }}
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{% url 'finanzas:estado_cuenta' matricula.id %}" class="btn btn-secondary">
+              Cancelar
+            </a>
+            <button type="submit" class="btn btn-success">
+              <i class="bi bi-check-lg me-1"></i>Emitir Comprobante
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
