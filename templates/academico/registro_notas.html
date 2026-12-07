@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Registro de Notas - SisEdu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="fw-bold mb-0">Registro Auxiliar: {{ curso.nombre }}</h3>
+    <p class="text-muted mb-0">{{ curso.seccion_nivelgrado }} | Periodo: <strong>{{ periodo_actual }}</strong></p>
+  </div>
+  <div>
+    <a href="{% url 'academico:gestionar_criterios' curso.id %}?periodo={{ periodo_actual }}" class="btn btn-outline-primary btn-sm me-1">
+      <i class="bi bi-sliders me-1"></i>Configurar Criterios
+    </a>
+    <a href="{% url 'academico:lista_cursos' %}" class="btn btn-outline-secondary btn-sm">Volver</a>
+  </div>
+</div>
+
+<!-- Selector de Periodo -->
+<div class="btn-group mb-3">
+  {% for cod in "B1 B2 B3 B4".split %}
+    <a href="?periodo={{ cod }}" class="btn btn-sm {% if periodo_actual == cod %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      {{ cod }}
+    </a>
+  {% endfor %}
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <div class="card shadow-sm border-0">
+    <div class="table-responsive">
+      <table class="table table-bordered table-sm align-middle mb-0 text-center">
+        <thead class="table-light">
+          <tr>
+            <th rowspan="2" class="text-start align-middle px-3" style="min-width: 220px;">Estudiante</th>
+            {% if columnas_cc %}
+              <th colspan="{{ columnas_cc|length }}">Evaluaciones por Competencia</th>
+            {% endif %}
+            <th colspan="{{ competencias|length }}" class="table-success">Promedios Consolidados</th>
+          </tr>
+          <tr>
+            {% for cc in columnas_cc %}
+              <th style="min-width: 95px;" title="{{ cc.curriculacompetencia.nombre_corto }}">
+                <span class="badge bg-secondary">C{{ cc.curriculacompetencia.numero }}</span><br>
+                <small>{{ cc.criterioevaluacion.nombre }}</small><br>
+                <small class="text-muted">(P: {{ cc.peso }})</small>
+              </th>
+            {% endfor %}
+            {% for comp in competencias %}
+              <th class="table-success" style="min-width: 80px;" title="{{ comp.nombre_corto }}">
+                <small class="fw-bold">Prom. C{{ comp.numero }}</small>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in filas_matriz %}
+          <tr>
+            <td class="text-start px-3 fw-semibold">{{ fila.matricula.alumno }}</td>
+            {% for celda in fila.notas %}
+              <td>
+                <input type="number" step="0.1" min="0" max="20"
+                       name="nota_{{ fila.matricula.id }}_{{ celda.cc_id }}"
+                       value="{{ celda.valor }}"
+                       class="form-control form-control-sm text-center">
+              </td>
+            {% endfor %}
+            {% for prom in fila.promedios %}
+              <td class="table-success fw-bold">
+                {{ prom.promedio }}
+                {% if prom.literal != '-' %}
+                  <span class="badge bg-dark ms-1">{{ prom.literal }}</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="20" class="text-muted py-4">No hay estudiantes matriculados en este grado/sección.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if filas_matriz and columnas_cc %}
+  <div class="d-flex justify-content-end mt-3">
+    <button type="submit" class="btn btn-success">
+      <i class="bi bi-save me-1"></i>Guardar Notas y Calcular Promedios
+    </button>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

@@ -112,7 +112,8 @@ class CurriculaCurso(models.Model):
         INICIAL = 'I', 'Inicial'
         PRIMARIA = 'P', 'Primaria'
         SECUNDARIA = 'S', 'Secundaria'
-    nombre = models.CharField(max_length=255, null=True, blank=True)
+    nombre = models.CharField(max_length=100, null=True, blank=True)
+    nombre_corto = models.CharField(max_length=50, null=True, blank=True)
     nivel = models.CharField(max_length=1, null=True, blank=True, choices=Nivel.choices)
 
     class Meta:
@@ -121,8 +122,8 @@ class CurriculaCurso(models.Model):
         verbose_name_plural = 'Cursos (currícula)'
 
     def __str__(self):
-        return f"{self.nombre or ''} ({self.nivel or ''})"
-
+        nivel_texto = self.get_nivel_display() or ''
+        return f"{self.nombre or ''} ({nivel_texto})".strip()
 
 # ------------------------------------------------------------------ #
 #  9. Currícula: Competencia                                          #
@@ -169,7 +170,7 @@ class Curso(models.Model):
         verbose_name_plural = 'Cursos'
 
     def __str__(self):
-        return f"{self.nombre or ''} - {self.seccion_nivelgrado}"
+        return f"{self.nombre or ''} - {self.nivelgrado}"
 
 
 # ------------------------------------------------------------------ #

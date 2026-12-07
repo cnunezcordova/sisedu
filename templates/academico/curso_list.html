@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Cursos - SisEdu{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="fw-bold mb-0"><i class="bi bi-journal-bookmark-fill text-success me-2"></i>Cursos Asignados</h3>
+    <p class="text-muted small mb-0">Periodo lectivo: {{ anio_actual|default:"Sin año activo" }}</p>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Curso</th>
+          <th>Grado / Nivel</th>
+          <th>Docente</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cursos %}
+        <tr>
+          <td class="fw-semibold">{{ c.nombre }}</td>
+          <td><span class="badge bg-primary">{{ c.seccion_nivelgrado }}</span></td>
+          <td>{{ c.profesor_personal|default:"Sin asignar" }}</td>
+          <td class="text-end">
+            <a href="{% url 'academico:gestionar_criterios' c.id %}" class="btn btn-outline-secondary btn-sm me-1">
+              <i class="bi bi-sliders me-1"></i>Criterios
+            </a>
+            <a href="{% url 'academico:registro_notas' c.id %}" class="btn btn-success btn-sm">
+              <i class="bi bi-table me-1"></i>Registro de Notas
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4" class="text-center text-muted py-4">No hay cursos registrados para el año activo.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
