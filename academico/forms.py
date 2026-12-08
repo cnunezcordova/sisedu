@@ -1,16 +1,8 @@
 from django import forms
-from .models import CriterioEvaluacion, CurriculaCompetencia
+from .models import Periodo, CriterioEvaluacion, CurriculaCompetencia
 
 
 class CriterioEvaluacionForm(forms.ModelForm):
-    PERIODOS = [
-        ('B1', 'I Bimestre'),
-        ('B2', 'II Bimestre'),
-        ('B3', 'III Bimestre'),
-        ('B4', 'IV Bimestre'),
-    ]
-
-    periodo = forms.ChoiceField(choices=PERIODOS, label="Periodo")
     competencias = forms.ModelMultipleChoiceField(
         queryset=CurriculaCompetencia.objects.none(),
         widget=forms.CheckboxSelectMultiple,
@@ -28,12 +20,19 @@ class CriterioEvaluacionForm(forms.ModelForm):
         model = CriterioEvaluacion
         fields = ['periodo', 'nombre']
         labels = {
+            'periodo': 'Periodo Académico',
             'nombre': 'Nombre de la Actividad / Criterio (ej. Práctica Calificada 1)',
         }
 
     def __init__(self, *args, curso=None, **kwargs):
         super().__init__(*args, **kwargs)
-        if curso and curso.curriculacurso:
-            self.fields['competencias'].queryset = CurriculaCompetencia.objects.filter(
-                curriculacurso=curso.curriculacurso
-            ).order_by('numero')
+        if curso:
+            if curso.nivelgrado and curso.nivelgrado.anioacademico:
+                self.fields['periodo'].queryset = Periodo.objects.filter(
+                    anioacademico=curso.nivelgrado.anioacademico,
+                    estado=Periodo.Estado.ABIERTO
+                ).order_by('numero')
+            if curso.curriculacurso:
+                self.fields['competencias'].queryset = CurriculaCompetencia.objects.filter(
+                    curriculacurso=curso.curriculacurso
+                ).order_by('numero')

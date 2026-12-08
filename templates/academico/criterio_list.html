@@ -7,10 +7,10 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <div>
     <h3 class="fw-bold mb-0">Criterios de Evaluación: {{ curso.nombre }}</h3>
-    <p class="text-muted mb-0">{{ curso.seccion_nivelgrado }} | Periodo: <strong>{{ periodo_actual }}</strong></p>
+    <p class="text-muted mb-0">{{ curso.seccion_nivelgrado }} | Periodo: <strong>{{ periodo_actual.nombre }}</strong></p>
   </div>
   <div>
-    <a href="{% url 'academico:registro_notas' curso.id %}?periodo={{ periodo_actual }}" class="btn btn-success btn-sm me-1">
+    <a href="{% url 'academico:registro_notas' curso.id %}?periodo={{ periodo_actual.id }}" class="btn btn-success btn-sm me-1">
       Ir a Registro de Notas
     </a>
     <a href="{% url 'academico:lista_cursos' %}" class="btn btn-outline-secondary btn-sm">Volver</a>
@@ -19,9 +19,10 @@
 
 <!-- Selector rápido de Bimestre -->
 <div class="btn-group mb-3">
-  {% for cod in "B1 B2 B3 B4".split %}
-    <a href="?periodo={{ cod }}" class="btn btn-sm {% if periodo_actual == cod %}btn-primary{% else %}btn-outline-primary{% endif %}">
-      {{ cod }}
+  {% for p in periodos %}
+    <a href="?periodo={{ p.id }}" class="btn btn-sm {% if periodo_actual.id == p.id %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      {{ p.tipo }}{{ p.numero }}
+      {% if p.estado == 'CERRADO' %}<i class="bi bi-lock-fill ms-1"></i>{% endif %}
     </a>
   {% endfor %}
 </div>

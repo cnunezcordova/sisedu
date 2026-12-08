@@ -3,8 +3,10 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import transaction
 
-from .models import AnioAcademico, Curso, Matricula, CurriculaCompetencia, CriterioEvaluacion, CriterioCompetencia, NotaDetalle, CalificacionCompetencia
-
+from .models import (
+    AnioAcademico, Periodo, Curso, Matricula, CurriculaCompetencia, 
+    CriterioEvaluacion, CriterioCompetencia, NotaDetalle, CalificacionCompetencia
+)
 from .forms import CriterioEvaluacionForm
 
 
@@ -19,6 +21,19 @@ def _convertir_a_literal(nota):
     elif nota >= 11:
         return 'B'
     return 'C'
+
+def _obtener_periodos_y_seleccionado(request, anioacademico):
+    periodos = list(Periodo.objects.filter(anioacademico=anioacademico).order_by('numero'))
+    periodo_id = request.GET.get('periodo')
+    periodo_actual = None
+
+    if periodos:
+        if periodo_id and periodo_id.isdigit():
+            periodo_actual = next((p for p in periodos if p.id == int(periodo_id)), None)
+        if not periodo_actual:
+            # Por defecto, selecciona el primer periodo ABIERTO, o el primero de la lista
+            periodo_actual = next((p for p in periodos if p.estado == Periodo.Estado.ABIERTO), periodos[0])
+    return periodos, periodo_actual
 
 
 @login_required
@@ -52,9 +67,18 @@ def gestionar_criterios(request, curso_id):
         Curso.objects.select_related('nivelgrado', 'curriculacurso'),
         id=curso_id
     )
-    periodo_actual = request.GET.get('periodo', 'B1')
+    anio = curso.nivelgrado.anioacademico
+    periodos, periodo_actual = _obtener_periodos_y_seleccionado(request, anio)
+
+    if not periodo_actual:
+        messages.warning(request, "No hay periodos (bimestres/trimestres) configurados para este año académico.")
+        return redirect('academico:lista_cursos')
 
     if request.method == 'POST':
+        if periodo_actual.estado == Periodo.Estado.CERRADO:
+            messages.error(request, f"El periodo {periodo_actual.nombre} está cerrado y no admite nuevos criterios.")
+            return redirect(f"{request.path}?periodo={periodo_actual.id}")
+        
         form = CriterioEvaluacionForm(request.POST, curso=curso)
         if form.is_valid():
             criterio = form.save(commit=False)
@@ -87,6 +111,7 @@ def gestionar_criterios(request, curso_id):
         'curso': curso,
         'form': form,
         'criterios': criterios,
+        'periodos' : periodos,
         'periodo_actual': periodo_actual,
     })
 
@@ -98,7 +123,12 @@ def registro_notas(request, curso_id):
         Curso.objects.select_related('nivelgrado', 'curriculacurso'),
         id=curso_id
     )
-    periodo_actual = request.GET.get('periodo', 'B1')
+    anio = curso.nivelgrado.anioacademico
+    periodos, periodo_actual = _obtener_periodos_y_seleccionado(request, anio)
+
+    if not periodo_actual:
+        messages.warning(request, "No hay periodos configurados para este año académico.")
+        return redirect('academico:lista_cursos')
 
     # 1. Alumnos matriculados en ese grado/sección
     matriculas = list(
@@ -125,6 +155,10 @@ def registro_notas(request, curso_id):
 
     # 3. Guardar notas enviadas desde la matriz
     if request.method == 'POST':
+        if periodo_actual.estado == Periodo.Estado.CERRADO:
+            messages.error(request, f"El periodo {periodo_actual.nombre} está cerrado. No se pueden modificar calificaciones.")
+            return redirect(f"{request.path}?periodo={periodo_actual.id}")
+        
         for mat in matriculas:
             for cc in columnas_cc:
                 input_name = f"nota_{mat.id}_{cc.id}"
@@ -225,6 +259,7 @@ def registro_notas(request, curso_id):
 
     return render(request, 'academico/registro_notas.html', {
         'curso': curso,
+        'periodos': periodos,
         'periodo_actual': periodo_actual,
         'columnas_cc': columnas_cc,
         'competencias': competencias,

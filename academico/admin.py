@@ -1,8 +1,9 @@
 from django.contrib import admin
-from .models import AnioAcademico, NivelGrado, Matricula, CurriculaCurso, CurriculaCompetencia, Curso, CalificacionCompetencia, CriterioEvaluacion, CriterioCompetencia, NotaDetalle
+from .models import AnioAcademico, Periodo, NivelGrado, Matricula, CurriculaCurso, CurriculaCompetencia, Curso, CalificacionCompetencia, CriterioEvaluacion, CriterioCompetencia, NotaDetalle
 # Register your models here.
 
 admin.site.register(AnioAcademico)
+admin.site.register(Periodo)
 admin.site.register(NivelGrado)
 admin.site.register(Matricula)
 admin.site.register(CurriculaCurso)

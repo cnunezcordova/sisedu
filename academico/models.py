@@ -28,7 +28,46 @@ class AnioAcademico(models.Model):
         verbose_name_plural = 'Años Académicos'
 
     def __str__(self):
-        return f"{self.anio} - {self.nombre or ''}".strip(' -')
+        return f"{self.anio}"
+
+# ------------------------------------------------------------------ #
+#  1.5. Periodo (Bimestres / Trimestres del Año Académico)           #
+# ------------------------------------------------------------------ #
+class Periodo(models.Model):
+    class Estado(models.TextChoices):
+        ABIERTO = 'ABIERTO', 'Abierto (Permite registro)'
+        CERRADO = 'CERRADO', 'Cerrado (Bloqueado)'
+
+    class TipoPeriodo(models.TextChoices):
+        BIMESTRE = 'B', 'Bimestre'
+        TRIMESTRE = 'T', 'Trimestre'
+        SEMESTRE = 'S', 'Semestre'
+        ANUAL = 'A', 'Anual'
+        VACACIONAL = 'V', 'Vacacional'
+    
+    anioacademico = models.ForeignKey(
+        AnioAcademico, on_delete=models.PROTECT,
+        db_column='anioacademico_id',
+    )
+    numero = models.PositiveSmallIntegerField()  # 1, 2, 3, 4
+    tipo = models.CharField(max_length=1, choices=TipoPeriodo.choices, default=TipoPeriodo.BIMESTRE)
+    fecha_inicio = models.DateField(null=True, blank=True)
+    fecha_fin = models.DateField(null=True, blank=True)
+    estado = models.CharField(
+        max_length=20,
+        choices=Estado.choices,
+        default=Estado.ABIERTO,
+    )
+
+    class Meta:
+        db_table = 'Periodo'
+        verbose_name = 'Periodo'
+        verbose_name_plural = 'Periodos'
+        ordering = ['anioacademico', 'numero']
+
+    def __str__(self):
+        return f"{self.tipo}{self.numero} ({self.anioacademico.anio})"
+
 
 # ------------------------------------------------------------------ #
 #  6. NivelGrado (grado + sección + año académico + tutor)             #
@@ -185,7 +224,10 @@ class CalificacionCompetencia(models.Model):
         Curso, on_delete=models.PROTECT,
         null=True, blank=True, db_column='curso_id',
     )
-    periodo = models.CharField(max_length=50, null=True, blank=True)
+    periodo = models.ForeignKey(
+        Periodo, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='periodo_id',
+    )
     promedio_numerico = models.FloatField(null=True, blank=True)
     calificacion_literal = models.CharField(max_length=50, null=True, blank=True)
     conclusion_descriptiva = models.TextField(null=True, blank=True)
@@ -201,7 +243,7 @@ class CalificacionCompetencia(models.Model):
         verbose_name_plural = 'Calificaciones por competencia'
 
     def __str__(self):
-        return f"{self.curso} / {self.curriculacompetencia} - {self.periodo}"
+        return f"{self.alumno_matricula.alumno.apellidop} - {self.curso} / C{self.curriculacompetencia.numero} - {self.periodo}"
 
 
 # ------------------------------------------------------------------ #
@@ -212,7 +254,10 @@ class CriterioEvaluacion(models.Model):
         Curso, on_delete=models.PROTECT,
         null=True, blank=True, db_column='curso_id',
     )
-    periodo = models.CharField(max_length=50, null=True, blank=True)
+    periodo = models.ForeignKey(
+        Periodo, on_delete=models.PROTECT,
+        null=True, blank=True, db_column='periodo_id',
+    )
     nombre = models.CharField(max_length=255, null=True, blank=True)
 
     class Meta:
