@@ -26,6 +26,31 @@
   {% endfor %}
 </div>
 
+{% if columnas_cc %}
+<div class="card shadow-sm border-0 mb-3">
+  <div class="card-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <a href="{% url 'academico:descargar_plantilla_notas' curso.id %}?periodo={{ periodo_actual.id }}"
+         class="btn btn-outline-success btn-sm">
+        <i class="bi bi-file-earmark-excel me-1"></i>Descargar Plantilla Excel
+      </a>
+    </div>
+
+    {% if periodo_actual.estado != 'CERRADO' %}
+    <form method="post" action="{% url 'academico:subir_notas_excel' curso.id %}"
+          enctype="multipart/form-data" class="d-flex align-items-center gap-2 m-0">
+      {% csrf_token %}
+      <input type="hidden" name="periodo_id" value="{{ periodo_actual.id }}">
+      <input type="file" name="archivo_excel" accept=".xlsx" class="form-control form-control-sm" required>
+      <button type="submit" class="btn btn-primary btn-sm text-nowrap">
+        <i class="bi bi-upload me-1"></i>Subir Excel
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
 <form method="post">
   {% csrf_token %}
   <div class="card shadow-sm border-0">
