@@ -30,6 +30,11 @@ class AnioAcademico(models.Model):
     def __str__(self):
         return f"{self.anio}"
 
+    def save(self, *args, **kwargs):
+        if self.nombre:
+            self.nombre = self.nombre.strip().upper()
+        super().save(*args, **kwargs)
+
 # ------------------------------------------------------------------ #
 #  1.5. Periodo (Bimestres / Trimestres del Año Académico)           #
 # ------------------------------------------------------------------ #
@@ -159,10 +164,23 @@ class CurriculaCurso(models.Model):
         db_table = 'CurriculaCurso'
         verbose_name = 'Curso (currícula)'
         verbose_name_plural = 'Cursos (currícula)'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['nombre', 'nivel'],
+                name='uq_curricula_curso_nombre_nivel'
+            )
+        ]
 
     def __str__(self):
         nivel_texto = self.get_nivel_display() or ''
         return f"{self.nombre or ''} ({nivel_texto})".strip()
+
+    def save(self, *args, **kwargs):
+        if self.nombre:
+            self.nombre = self.nombre.strip().upper()
+        if self.nombre_corto:
+            self.nombre_corto = self.nombre_corto.strip().upper()
+        super().save(*args, **kwargs)
 
 # ------------------------------------------------------------------ #
 #  9. Currícula: Competencia                                          #
@@ -211,11 +229,21 @@ class Curso(models.Model):
     def __str__(self):
         return f"{self.nombre or ''} - {self.nivelgrado}"
 
+    def save(self, *args, **kwargs):
+        if self.nombre:
+            self.nombre = self.nombre.strip().upper()
+        super().save(*args, **kwargs)
+
 
 # ------------------------------------------------------------------ #
 # 11. Calificación por competencia                                    #
 # ------------------------------------------------------------------ #
 class CalificacionCompetencia(models.Model):
+    class CALIFICACION_LITERAL(models.TextChoices):
+        C = 'C'
+        B = 'B'
+        A = 'A'
+        AD = 'AD'
     alumno_matricula = models.ForeignKey(
         Matricula, on_delete=models.PROTECT,
         null=True, blank=True, db_column='alumno_matricula_id',
@@ -229,7 +257,7 @@ class CalificacionCompetencia(models.Model):
         null=True, blank=True, db_column='periodo_id',
     )
     promedio_numerico = models.FloatField(null=True, blank=True)
-    calificacion_literal = models.CharField(max_length=50, null=True, blank=True)
+    calificacion_literal = models.CharField(max_length=2, null=True, blank=True, choices=CALIFICACION_LITERAL.choices)
     conclusion_descriptiva = models.TextField(null=True, blank=True)
     es_manual = models.BooleanField(null=True, blank=True)
     curriculacompetencia = models.ForeignKey(
@@ -259,6 +287,7 @@ class CriterioEvaluacion(models.Model):
         null=True, blank=True, db_column='periodo_id',
     )
     nombre = models.CharField(max_length=255, null=True, blank=True)
+    nombre_corto = models.CharField(max_length=10, null=True, blank=True)
 
     class Meta:
         db_table = 'CriterioEvaluacion'
@@ -267,6 +296,11 @@ class CriterioEvaluacion(models.Model):
 
     def __str__(self):
         return f"{self.nombre or ''} - {self.periodo or ''}"
+
+    def save(self, *args, **kwargs):
+        if self.nombre_corto:
+            self.nombre_corto = self.nombre_corto.strip().upper()
+        super().save(*args, **kwargs)
 
 
 # ------------------------------------------------------------------ #
@@ -285,17 +319,22 @@ class CriterioCompetencia(models.Model):
 
     class Meta:
         db_table = 'CriterioCompetencia'
-        verbose_name = 'Criterio × Competencia'
-        verbose_name_plural = 'Criterios × Competencia'
+        verbose_name = 'Criterio por Competencia'
+        verbose_name_plural = 'Criterios por Competencia'
 
     def __str__(self):
-        return f"{self.criterioevaluacion} × {self.curriculacompetencia} (peso {self.peso})"
+        return f"{self.criterioevaluacion} - {self.curriculacompetencia} (peso {self.peso})"
 
 
 # ------------------------------------------------------------------ #
 # 14. Nota detalle                                                    #
 # ------------------------------------------------------------------ #
 class NotaDetalle(models.Model):
+    class CALIFICACION_LITERAL(models.TextChoices):
+        C = 'C'
+        B = 'B'
+        A = 'A'
+        AD = 'AD'
     criteriocompetencia = models.ForeignKey(
         CriterioCompetencia, on_delete=models.PROTECT,
         null=True, blank=True, db_column='criteriocompetencia_id',
@@ -305,7 +344,7 @@ class NotaDetalle(models.Model):
         null=True, blank=True, db_column='alumno_matricula_id',
     )
     nota_decimal = models.FloatField(null=True, blank=True)
-    nota_literal = models.CharField(max_length=50, null=True, blank=True)
+    nota_literal = models.CharField(max_length=2, null=True, blank=True, choices=CALIFICACION_LITERAL.choices)
 
     class Meta:
         db_table = 'NotaDetalle'

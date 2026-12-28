@@ -17,11 +17,19 @@ class ConceptoPago(models.Model):
     def __str__(self):
         return self.nombre or f"Concepto #{self.pk}"
 
+    def save(self, *args, **kwargs):
+        if self.nombre:
+            self.nombre = self.nombre.strip().upper()
+        super().save(*args, **kwargs)
 
 # ------------------------------------------------------------------ #
 # 16. Tarifa anual                                                   #
 # ------------------------------------------------------------------ #
 class TarifaAnual(models.Model):
+    class Nivel(models.TextChoices):
+        INICIAL = 'I', 'Inicial'
+        PRIMARIA = 'P', 'Primaria'
+        SECUNDARIA = 'S', 'Secundaria'
     anioacademico = models.ForeignKey(
         AnioAcademico, on_delete=models.PROTECT,
         null=True, blank=True, db_column='anioacademico_id'
@@ -30,7 +38,7 @@ class TarifaAnual(models.Model):
         ConceptoPago, on_delete=models.PROTECT,
         null=True, blank=True, db_column='conceptopago_id'
     )
-    nivel = models.CharField(max_length=50, null=True, blank=True)
+    nivel = models.CharField(max_length=50, null=True, blank=True, choices=Nivel.choices)
     monto = models.DecimalField(null=True, blank=True, max_digits=10, decimal_places=2)
 
     class Meta:
@@ -46,6 +54,9 @@ class TarifaAnual(models.Model):
 # 17. Obligación de pago                                             #
 # ------------------------------------------------------------------ #
 class ObligacionPago(models.Model):
+    class Estado(models.TextChoices):
+        PENDIENTE = 'PENDIENTE'
+        PAGADO = 'PAGADO'
     matricula = models.ForeignKey(
         Matricula, on_delete=models.PROTECT,
         null=True, blank=True, db_column='matricula_id',
@@ -56,7 +67,7 @@ class ObligacionPago(models.Model):
     )
     descripcion = models.CharField(max_length=255, null=True, blank=True)
     monto_pactado = models.DecimalField(null=True, blank=True, max_digits=10, decimal_places=2, verbose_name='monto pactado')
-    estado = models.CharField(max_length=50, null=True, blank=True)
+    estado = models.CharField(max_length=50, null=True, blank=True, choices=Estado.choices)
     fecha_vencimiento = models.DateField(null=True, blank=True, verbose_name='fecha de vencimiento')
 
     class Meta:
@@ -66,6 +77,11 @@ class ObligacionPago(models.Model):
 
     def __str__(self):
         return f"{self.descripcion or ''} - {self.monto_pactado}"
+
+    def save(self, *args, **kwargs):
+        if self.descripcion:
+            self.descripcion = self.descripcion.strip().upper()
+        super().save(*args, **kwargs)
 
 
 # ------------------------------------------------------------------ #
